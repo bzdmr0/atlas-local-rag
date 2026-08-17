@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Atlas Knowledge Assistant</title>
+    <style>
+      :root { font-family: system-ui, sans-serif; color: #18202a; background: #f5f3ee; }
+      body { max-width: 860px; margin: 0 auto; padding: 48px 20px; }
+      section { background: white; border: 1px solid #e3e0d8; border-radius: 14px; padding: 22px; margin-top: 20px; }
+      input, button { font: inherit; padding: 10px 12px; border-radius: 8px; border: 1px solid #c9c5ba; }
+      button { background: #202a35; color: white; cursor: pointer; } form { display: flex; gap: 10px; flex-wrap: wrap; }
+      input[type="text"] { flex: 1; min-width: 240px; } #answer { white-space: pre-wrap; line-height: 1.6; margin-top: 18px; }
+      .muted { color: #68717c; }
+    </style>
+  </head>
+  <body>
+    <h1>Atlas</h1><p class="muted">Dokümanlarını yükle, kaynaklara dayalı sorular sor.</p>
+    <section><h2>Doküman yükle</h2><form id="upload-form"><input id="file" type="file" accept=".txt,.md,.pdf,.docx" required /><button>Yükle</button></form><p class="muted">TXT, Markdown, PDF ve Word (.docx), en fazla 10 MB.</p><p id="upload-status" class="muted"></p></section>
+    <section><h2>Soru sor</h2><form id="ask-form"><input id="question" type="text" placeholder="Örn. Bu dokümanın ana fikri nedir?" required /><button id="ask-button">Sor</button></form><div id="answer"></div><p id="sources" class="muted"></p></section>
+    <script>
+      document.querySelector('#upload-form').addEventListener('submit', async (event) => {
+        event.preventDefault(); const data = new FormData(); data.append('file', document.querySelector('#file').files[0]);
+        const response = await fetch('/api/documents', {method: 'POST', body: data}); const result = await response.json();
+        const replacementNote = result.replaced ? ' Aynı adlı eski sürüm yenisiyle değiştirildi.' : '';
+        document.querySelector('#upload-status').textContent = response.ok ? `${result.filename} yüklendi (${result.chunks} parça).${replacementNote}` : result.detail;
+      });
+      document.querySelector('#ask-form').addEventListener('submit', async (event) => {
+        event.preventDefault(); const button = document.querySelector('#ask-button'); button.disabled = true; button.textContent = 'Düşünüyor...';
+        const response = await fetch('/api/ask', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({question: document.querySelector('#question').value})});
+        const result = await response.json(); document.querySelector('#answer').textContent = response.ok ? result.answer : result.detail;
+        document.querySelector('#sources').textContent = result.sources?.length ? `Kaynaklar: ${result.sources.join(', ')}` : ''; button.disabled = false; button.textContent = 'Sor';
+      });
+    </script>
+  </body>
+</html>
